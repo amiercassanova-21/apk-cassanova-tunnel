@@ -235,8 +235,8 @@ jobs:
             -PcassanovaBuild=${{ github.run_number }}
         fi
         if [ "$TETHER_BUILD" = "true" ]; then
-          # Amier Tether: the small client for the phone that joins the hotspot.
-          ./gradlew :tether:assembleRelease "-PABI_FILTERS=arm64-v8a;armeabi-v7a" $SIGN \
+          # Amier Hotspot: the small client for the phone that joins the hotspot (one universal APK).
+          ./gradlew :tether:assembleRelease $SIGN \
             -PcassanovaBuild=${{ github.run_number }}
         fi
 
@@ -280,18 +280,20 @@ jobs:
           ls -la "$apk"
         done
 
-        # Amier Tether: only hev-socks5-tunnel, nothing of the VPN engines.
+        # Amier Hotspot: one universal APK, only hev-socks5-tunnel (both ABIs), no VPN engines.
         TETHER=V2rayNG/tether/build/outputs/apk/release
-        [ "$TETHER_BUILD" = "true" ] && for abi in arm64-v8a armeabi-v7a; do
-          apk=$(ls $TETHER/AmierHotspot_*_$abi.apk)
-          unzip -l "$apk" | grep -q "lib/$abi/libhev-socks5-tunnel.so" || { echo "missing hev in $apk"; exit 1; }
+        if [ "$TETHER_BUILD" = "true" ]; then
+          apk=$(ls $TETHER/AmierHotspot_*_universal.apk)
+          for abi in arm64-v8a armeabi-v7a; do
+            unzip -l "$apk" | grep -q "lib/$abi/libhev-socks5-tunnel.so" || { echo "missing $abi hev in $apk"; exit 1; }
+          done
           for f in libgojni libcassh libdnstt libhevsockstun; do
-            if unzip -l "$apk" | grep -q "lib/$abi/$f.so"; then echo "$f.so must not be in $apk"; exit 1; fi
+            if unzip -l "$apk" | grep -qE "lib/[^/]*/$f.so"; then echo "$f.so must not be in $apk"; exit 1; fi
           done
           $ANDROID_HOME/build-tools/37.0.0/apksigner verify --print-certs "$apk" | grep "SHA-256"
           $ANDROID_HOME/build-tools/37.0.0/aapt2 dump badging "$apk" | grep -E "^package|application-label:|native-code"
           ls -la "$apk"
-        done
+        fi
         true
 
     # Unchanged apps: the files of their last build, byte for byte, from the latest release.
@@ -307,11 +309,15 @@ jobs:
         rm -f $OUT/AmierVPN_Lite_*.apk
         [ "$LITE_BUILD" = "true" ] || gh release download "$PREV_TAG" -R "${{ github.repository }}" -D $LITE -p "AmierVPN_Lite_*-b${LITE_KEEP}_*.apk"
         [ "$TETHER_BUILD" = "true" ] || gh release download "$PREV_TAG" -R "${{ github.repository }}" -D $TETHER -p "AmierHotspot_*-b${TETHER_KEEP}_*.apk"
-        for d in $OUT $LITE $TETHER; do
+        for d in $OUT $LITE; do
           n=$(ls $d/*.apk 2>/dev/null | wc -l)
           [ "$n" -ge 2 ] || { echo "::error::$d has $n APK files"; exit 1; }
           ls -la $d
         done
+        # Amier Hotspot is a single universal APK.
+        n=$(ls $TETHER/*.apk 2>/dev/null | wc -l)
+        [ "$n" -ge 1 ] || { echo "::error::$TETHER has $n APK files"; exit 1; }
+        ls -la $TETHER
 
     - name: Upload APK artifact
       uses: actions/upload-artifact@v7
@@ -368,8 +374,7 @@ jobs:
           echo
           echo "### Amier Hotspot"
           echo "Untuk HP kedua yang tersambung ke hotspot HP utama: semua lalu lintasnya lewat proxy SOCKS5 HP utama (Proxy Tethering Amier VPN atau aplikasi tunnel lain). IP dan port terdeteksi otomatis."
-          echo "- **AmierHotspot_…arm64-v8a**: hampir semua HP Android sekarang."
-          echo "- **AmierHotspot_…armeabi-v7a**: HP lama 32-bit."
+          echo "- **AmierHotspot_…universal**: satu file untuk semua HP Android."
           echo
           echo "### SHA-256"
           echo '```'

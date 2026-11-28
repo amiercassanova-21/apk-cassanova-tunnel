@@ -22,17 +22,12 @@ android {
         versionName = "1.0.0"
         buildConfigField("int", "CASSANOVA_BUILD", "$cassanovaBuildNumber")
 
-        val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
+        // Amier Hotspot ships one universal APK (all ABIs). It only carries the small
+        // hev-socks5-tunnel library, so a single file stays tiny and is simpler to share
+        // than a per-ABI split.
         splits {
             abi {
-                isEnable = true
-                reset()
-                if (!abiFilterList.isNullOrEmpty()) {
-                    include(*abiFilterList.toTypedArray())
-                } else {
-                    include("arm64-v8a", "armeabi-v7a")
-                }
-                isUniversalApk = false
+                isEnable = false
             }
         }
     }
