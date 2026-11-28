@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Amier Tether</string>
+    <string name="app_name" translatable="false">Amier Hotspot</string>
     <string name="subtitle">Use the hotspot phone\'s VPN through its proxy</string>
     <string name="channel_name">Tether connection</string>
     <string name="action_connect">Connect</string>
     <string name="action_stop">Disconnect</string>
-    <string name="acc_toggle">Turn Amier Tether on or off</string>
+    <string name="acc_toggle">Turn Amier Hotspot on or off</string>
     <string name="status_off">Not connected</string>
     <string name="status_searching">Looking for the proxy…</string>
     <string name="status_lost">Proxy lost, looking again…</string>

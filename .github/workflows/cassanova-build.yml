@@ -59,7 +59,7 @@ jobs:
         }
         decide MAIN '^AmierVPN_[0-9]' "${COMMON[@]}" dnstt cassh
         decide LITE '^AmierVPN_Lite_' "${COMMON[@]}" V2rayNG/app/src/lite tools/geotrim.py
-        decide TETHER '^AmierTether_' V2rayNG/tether ':(exclude)V2rayNG/tether/src/test' \
+        decide TETHER '^AmierHotspot_' V2rayNG/tether ':(exclude)V2rayNG/tether/src/test' \
           V2rayNG/build.gradle.kts V2rayNG/settings.gradle.kts V2rayNG/gradle V2rayNG/gradle.properties \
           hev-socks5-tunnel compile-hevtun.sh .github/workflows/cassanova-build.yml
         # Nothing changed for any app (e.g. only docs): no new release.
@@ -283,7 +283,7 @@ jobs:
         # Amier Tether: only hev-socks5-tunnel, nothing of the VPN engines.
         TETHER=V2rayNG/tether/build/outputs/apk/release
         [ "$TETHER_BUILD" = "true" ] && for abi in arm64-v8a armeabi-v7a; do
-          apk=$(ls $TETHER/AmierTether_*_$abi.apk)
+          apk=$(ls $TETHER/AmierHotspot_*_$abi.apk)
           unzip -l "$apk" | grep -q "lib/$abi/libhev-socks5-tunnel.so" || { echo "missing hev in $apk"; exit 1; }
           for f in libgojni libcassh libdnstt libhevsockstun; do
             if unzip -l "$apk" | grep -q "lib/$abi/$f.so"; then echo "$f.so must not be in $apk"; exit 1; fi
@@ -306,7 +306,7 @@ jobs:
         [ "$MAIN_BUILD" = "true" ] || gh release download "$PREV_TAG" -R "${{ github.repository }}" -D $OUT -p "AmierVPN_*-b${MAIN_KEEP}_*.apk"
         rm -f $OUT/AmierVPN_Lite_*.apk
         [ "$LITE_BUILD" = "true" ] || gh release download "$PREV_TAG" -R "${{ github.repository }}" -D $LITE -p "AmierVPN_Lite_*-b${LITE_KEEP}_*.apk"
-        [ "$TETHER_BUILD" = "true" ] || gh release download "$PREV_TAG" -R "${{ github.repository }}" -D $TETHER -p "AmierTether_*-b${TETHER_KEEP}_*.apk"
+        [ "$TETHER_BUILD" = "true" ] || gh release download "$PREV_TAG" -R "${{ github.repository }}" -D $TETHER -p "AmierHotspot_*-b${TETHER_KEEP}_*.apk"
         for d in $OUT $LITE $TETHER; do
           n=$(ls $d/*.apk 2>/dev/null | wc -l)
           [ "$n" -ge 2 ] || { echo "::error::$d has $n APK files"; exit 1; }
@@ -346,7 +346,7 @@ jobs:
           echo "### Versi aplikasi"
           status "Amier VPN" $OUT '^AmierVPN_[0-9]' "$MAIN_BUILD"
           status "Amier VPN Lite" $LITE '^AmierVPN_Lite_' "$LITE_BUILD"
-          status "Amier Tether" $TETHER '^AmierTether_' "$TETHER_BUILD"
+          status "Amier Hotspot" $TETHER '^AmierHotspot_' "$TETHER_BUILD"
           echo
           if [ -n "$PREV" ]; then
             echo "### Perubahan sejak $PREV"
@@ -366,10 +366,10 @@ jobs:
           echo "- **AmierVPN_Lite_…arm64-v8a**: hampir semua HP Android sekarang."
           echo "- **AmierVPN_Lite_…armeabi-v7a**: HP lama 32-bit."
           echo
-          echo "### Amier Tether"
+          echo "### Amier Hotspot"
           echo "Untuk HP kedua yang tersambung ke hotspot HP utama: semua lalu lintasnya lewat proxy SOCKS5 HP utama (Proxy Tethering Amier VPN atau aplikasi tunnel lain). IP dan port terdeteksi otomatis."
-          echo "- **AmierTether_…arm64-v8a**: hampir semua HP Android sekarang."
-          echo "- **AmierTether_…armeabi-v7a**: HP lama 32-bit."
+          echo "- **AmierHotspot_…arm64-v8a**: hampir semua HP Android sekarang."
+          echo "- **AmierHotspot_…armeabi-v7a**: HP lama 32-bit."
           echo
           echo "### SHA-256"
           echo '```'

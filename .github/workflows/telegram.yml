@@ -72,5 +72,5 @@ jobs:
           }
           app vpn "Amier VPN" "#AmierVPN" '^AmierVPN_[0-9]'
           app lite "Amier VPN Lite" "#AmierVPNLite" '^AmierVPN_Lite_'
-          app tether "Amier Tether" "#AmierTether" '^AmierTether_'
+          app tether "Amier Hotspot" "#AmierHotspot" '^AmierHotspot_'
           exit $rc
