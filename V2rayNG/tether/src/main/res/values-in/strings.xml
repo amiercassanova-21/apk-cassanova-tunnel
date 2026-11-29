@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="subtitle">Pakai VPN HP hotspot lewat proxy-nya</string>
-    <string name="channel_name">Koneksi tether</string>
+    <string name="channel_name">Koneksi hotspot</string>
     <string name="action_connect">Hubungkan</string>
     <string name="action_stop">Putuskan</string>
     <string name="acc_toggle">Nyalakan atau matikan Amier Hotspot</string>

@@ -142,8 +142,8 @@ private fun TetherScreen(onConnect: (TetherSettings) -> Unit, onDisconnect: () -
             )
             Column {
                 Row {
-                    Text("Amier ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Tether", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.brand_prefix) + " ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.brand_name), color = Gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Text(stringResource(R.string.subtitle), color = Muted, fontSize = 12.sp)
             }
