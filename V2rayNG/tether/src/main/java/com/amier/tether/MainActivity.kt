@@ -11,16 +11,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -30,10 +28,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,15 +48,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -69,6 +73,7 @@ private val Blue = Color(0xFF3F5BD8)
 private val Gold = Color(0xFFF5B530)
 private val Muted = Color(0xFFA9B1D6)
 private val Green = Color(0xFF6EE7A0)
+private val Soft = Color(0xFFC9CFEA)
 
 class MainActivity : ComponentActivity() {
 
@@ -121,119 +126,206 @@ private fun TetherScreen(onConnect: (TetherSettings) -> Unit, onDisconnect: () -
     var auto by rememberSaveable { mutableStateOf(saved.auto) }
     var host by rememberSaveable { mutableStateOf(saved.host) }
     var port by rememberSaveable { mutableStateOf(saved.port) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     val on = status != TetherStatus.Off
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Navy)
-            .safeDrawingPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .safeDrawingPadding(),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(
-                painter = painterResource(R.mipmap.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(44.dp),
-            )
-            Column {
-                Row {
-                    Text(stringResource(R.string.brand_prefix) + " ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(stringResource(R.string.brand_name), color = Gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Text(stringResource(R.string.subtitle), color = Muted, fontSize = 12.sp)
-            }
-        }
-
-        PowerButton(on = on, onClick = { if (on) onDisconnect() else onConnect(TetherSettings(auto, host, port)) })
-        StatusText(status)
-        if (status is TetherStatus.Connected) ConnectionCard(status as TetherStatus.Connected)
-
+        // Fill the screen so the button sits in the middle, but still scroll on short (landscape) screens.
+        val screenHeight = maxHeight
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Card)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = screenHeight)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
+            Header(onHelp = { showHelp = true }, onSettings = { showSettings = true })
+
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .toggleable(value = auto, enabled = !on, role = Role.Switch, onValueChange = { auto = it }),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.label_auto), color = Color.White, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.summary_auto), color = Muted, fontSize = 12.sp)
-                }
-                Switch(checked = auto, onCheckedChange = null, enabled = !on)
+                PowerButton(status = status, onClick = { if (on) onDisconnect() else onConnect(TetherSettings(auto, host, port)) })
+                StatusText(status)
             }
-            if (!auto) {
-                OutlinedTextField(
-                    value = host,
-                    onValueChange = { host = it },
-                    label = { Text(stringResource(R.string.label_host)) },
-                    singleLine = true,
-                    enabled = !on,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            OutlinedTextField(
-                value = port,
-                onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                label = { Text(stringResource(R.string.label_port)) },
-                supportingText = { if (auto) Text(stringResource(R.string.hint_port_auto)) },
-                singleLine = true,
-                enabled = !on,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Card)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(stringResource(R.string.help_title), color = Gold, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.help_text), color = Muted, fontSize = 13.sp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val connected = status as? TetherStatus.Connected
+                if (connected != null) ConnectionStats(connected) else WifiHint()
+                Text("v${BuildConfig.VERSION_NAME}", color = Muted, fontSize = 11.sp)
+            }
         }
-        Text("v${BuildConfig.VERSION_NAME} (build ${BuildConfig.CASSANOVA_BUILD})", color = Muted, fontSize = 11.sp)
-        Spacer(Modifier.height(8.dp))
+    }
+
+    if (showSettings) {
+        AlertDialog(
+            onDismissRequest = { showSettings = false },
+            confirmButton = { TextButton(onClick = { showSettings = false }) { Text(stringResource(R.string.action_close)) } },
+            title = { Text(stringResource(R.string.settings_title)) },
+            containerColor = Card,
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = auto, enabled = !on, role = Role.Switch, onValueChange = { auto = it }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.label_auto), color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.summary_auto), color = Muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = auto, onCheckedChange = null, enabled = !on)
+                    }
+                    if (!auto) {
+                        OutlinedTextField(
+                            value = host,
+                            onValueChange = { host = it },
+                            label = { Text(stringResource(R.string.label_host)) },
+                            singleLine = true,
+                            enabled = !on,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    OutlinedTextField(
+                        value = port,
+                        onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                        label = { Text(stringResource(R.string.label_port)) },
+                        supportingText = { if (auto) Text(stringResource(R.string.hint_port_auto)) },
+                        singleLine = true,
+                        enabled = !on,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+        )
+    }
+
+    if (showHelp) {
+        AlertDialog(
+            onDismissRequest = { showHelp = false },
+            confirmButton = { TextButton(onClick = { showHelp = false }) { Text(stringResource(R.string.action_close)) } },
+            title = { Text(stringResource(R.string.help_title)) },
+            containerColor = Card,
+            text = { Text(stringResource(R.string.help_text), color = Muted) },
+        )
     }
 }
 
 @Composable
-private fun PowerButton(on: Boolean, onClick: () -> Unit) {
+private fun Header(onHelp: () -> Unit, onSettings: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        androidx.compose.foundation.Image(
+            painter = painterResource(R.mipmap.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.size(44.dp),
+        )
+        Row(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.brand_prefix) + " ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.brand_name), color = Gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        RoundIconButton(R.drawable.ic_help, stringResource(R.string.help_title), onHelp)
+        RoundIconButton(R.drawable.ic_tune, stringResource(R.string.settings_title), onSettings)
+    }
+}
+
+@Composable
+private fun RoundIconButton(icon: Int, label: String, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Card),
+    ) {
+        Icon(painterResource(icon), contentDescription = label, tint = Soft, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun PowerButton(status: TetherStatus, onClick: () -> Unit) {
     val label = stringResource(R.string.acc_toggle)
+    val on = status != TetherStatus.Off
+    val searching = status is TetherStatus.Searching
+    val connected = status is TetherStatus.Connected
+    val ringColor = if (on) Gold else Blue
+    val background = when {
+        connected -> Brush.radialGradient(listOf(Color(0xFFFFC84A), Color(0xFFD99512)))
+        searching -> Brush.radialGradient(listOf(Color(0xFF2A2A3E), Color(0xFF161A36)))
+        else -> Brush.radialGradient(listOf(Color(0xFF24307A), Color(0xFF141B45)))
+    }
+    val contentColor = when {
+        connected -> Navy
+        searching -> Gold
+        else -> Color.White
+    }
     Box(
         modifier = Modifier
-            .size(150.dp)
+            .size(248.dp)
             .clip(CircleShape)
-            .background(
-                if (on) Brush.radialGradient(listOf(Gold, Color(0xFFB07A10)))
-                else Brush.radialGradient(listOf(Blue, Color(0xFF1C2882)))
-            )
-            .border(4.dp, if (on) Color(0x66F5B530) else Color(0x663F5BD8), CircleShape)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
-            .semantics { contentDescription = label },
+            .background(ringColor.copy(alpha = if (connected) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stringResource(if (on) R.string.action_stop else R.string.action_connect),
-            color = if (on) Navy else Color.White,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
-        )
+        Column(
+            modifier = Modifier
+                .size(220.dp)
+                .clip(CircleShape)
+                .background(background)
+                .drawBehind {
+                    val width = 3.dp.toPx()
+                    drawCircle(
+                        color = ringColor,
+                        radius = size.minDimension / 2 - width / 2,
+                        style = Stroke(
+                            width = width,
+                            pathEffect = if (searching) PathEffect.dashPathEffect(floatArrayOf(14f, 10f)) else null,
+                        ),
+                    )
+                }
+                .toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+                .semantics { contentDescription = label },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        ) {
+            Icon(
+                painterResource(if (searching) R.drawable.ic_searching else R.drawable.ic_power),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(52.dp),
+            )
+            Text(
+                text = stringResource(
+                    when {
+                        connected -> R.string.action_stop
+                        searching -> R.string.button_searching
+                        else -> R.string.action_connect
+                    }
+                ),
+                color = contentColor,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+            )
+        }
     }
 }
 
@@ -244,11 +336,27 @@ private fun StatusText(status: TetherStatus) {
         is TetherStatus.Searching -> stringResource(if (status.lost) R.string.status_lost else R.string.status_searching) to Gold
         is TetherStatus.Connected -> stringResource(R.string.status_connected) to Green
     }
-    Text(text, color = color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text, color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (status is TetherStatus.Connected) {
+            val source = stringResource(
+                when (status.target.source) {
+                    ProxySource.AMIER_VPN -> R.string.source_amier
+                    ProxySource.GATEWAY -> R.string.source_gateway
+                    ProxySource.MANUAL -> R.string.source_manual
+                }
+            )
+            Text(
+                stringResource(R.string.status_detail, "${status.target.host}:${status.target.port}", source),
+                color = Muted,
+                fontSize = 13.sp,
+            )
+        }
+    }
 }
 
 @Composable
-private fun ConnectionCard(status: TetherStatus.Connected) {
+private fun ConnectionStats(status: TetherStatus.Connected) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(status.sinceMillis) {
         while (true) {
@@ -256,36 +364,39 @@ private fun ConnectionCard(status: TetherStatus.Connected) {
             delay(1000)
         }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Card)
-            .border(1.dp, Color(0x55F5B530), RoundedCornerShape(16.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        InfoRow(stringResource(R.string.label_proxy), "${status.target.host}:${status.target.port}", mono = true)
-        InfoRow(
-            stringResource(R.string.label_source),
-            stringResource(
-                when (status.target.source) {
-                    ProxySource.AMIER_VPN -> R.string.source_amier
-                    ProxySource.GATEWAY -> R.string.source_gateway
-                    ProxySource.MANUAL -> R.string.source_manual
-                }
-            ),
-        )
-        InfoRow(stringResource(R.string.label_duration), formatDuration(now - status.sinceMillis), mono = true)
-        InfoRow(stringResource(R.string.label_traffic), formatBytes(status.bytes), mono = true)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StatTile(stringResource(R.string.label_duration), formatDuration(now - status.sinceMillis), Modifier.weight(1f))
+        StatTile(stringResource(R.string.label_traffic), formatBytes(status.bytes), Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun InfoRow(label: String, value: String, mono: Boolean = false) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(value, color = Color.White, fontSize = 14.sp, fontFamily = if (mono) FontFamily.Monospace else null)
+private fun StatTile(label: String, value: String, modifier: Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Card)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(label, color = Muted, fontSize = 12.sp)
+        Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun WifiHint() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Card)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_wifi), contentDescription = null, tint = Gold, modifier = Modifier.size(22.dp))
+        Text(stringResource(R.string.hint_off), color = Soft, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
